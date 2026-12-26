@@ -14,10 +14,56 @@
 //
 // CP3 ใส่ <AddForm /> เหนือบรรทัดสรุป แล้วเขียน mutation ใน AddForm.tsx และ EquipmentRow.tsx
 
+import { useEffect, useState } from "react";
+import { getItems } from "./api";
+import { EquipmentList } from "./components/EquipmentList";
+import { listAvailable } from "./domain/borrowRules";
+import type { Equipment } from "./types";
+
 export default function App() {
+  const [items, setItems] = useState<Equipment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const data = await getItems();
+        if (!cancelled) {
+          setItems(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+      {loading && <p>กำลังโหลด...</p>}
+      {!loading && error !== "" && <p role="alert">{error}</p>}
+      {!loading && error === "" && (
+        <>
+          <p>
+            มีอุปกรณ์ {items.length} รายการ · ว่าง {listAvailable(items).length}
+          </p>
+          <EquipmentList items={items} />
+        </>
+      )}
     </main>
   );
 }
